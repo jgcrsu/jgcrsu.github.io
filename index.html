@@ -240,6 +240,31 @@ footer{background:#0d2e26;color:#dce7e1;padding:48px 0 22px}.foot{display:grid;g
 #activitiesModal .modal-bar{padding-top:max(8px,env(safe-area-inset-top))}
 @media(min-width:700px){#activitiesModal.modal{align-items:center;padding:12px}#activitiesModal .modal-box{height:92vh;height:92dvh;max-height:92dvh;border-radius:16px}}
 @media(max-width:600px){.latest-posts{margin-bottom:50px}.post-body{padding:16px}.post-body h3{font-size:20px}}
+/* ===== ক্যালেন্ডার ও জরুরি যোগাযোগ ===== */
+.utility-section{padding:0 0 70px}
+.utility-grid{display:grid;gap:22px;grid-template-columns:1fr;max-width:980px;margin:0 auto}
+@media(min-width:820px){.utility-grid{grid-template-columns:1fr 1fr;align-items:start}}
+.u-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 8px 24px #102d2510}
+.u-title{background:#0a8a3c;color:#fff;border-radius:10px;padding:12px 16px;font-weight:700;font-size:20px;line-height:1.4}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#e2e4de;border-radius:10px;padding:10px 12px}
+.cal-head strong{font-size:19px;color:var(--ink);text-align:center;flex:1}
+.cal-nav{width:40px;height:40px;border:1px solid #9aa39d;border-radius:8px;background:#f4f5f1;color:var(--ink);font:inherit;font-size:24px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 0 3px}
+.cal-nav:active{background:#dfe3dc}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px}
+.cal-dow{text-align:center;font-weight:700;color:var(--green);padding:4px 0;font-size:16px}
+.cal-dow.fri,.cal-day.fri{color:#c62828}
+.cal-day{text-align:center;padding:10px 0;border:1px solid #dfe3dc;border-radius:4px;font-size:18px;color:var(--ink);background:#fff}
+.cal-day.empty{border-color:transparent;background:transparent}
+.cal-day.today{background:#1faa59;border-color:#1faa59;color:#fff;font-weight:700}
+.cal-today-btn{display:block;margin:12px auto 0;background:none;border:0;color:var(--green2);font:inherit;font-weight:700;font-size:16px;cursor:pointer;text-decoration:underline}
+.em-list{display:grid;gap:10px;margin-top:12px}
+.em-item{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f5f8f5;border:1px solid #e3e9e3;border-radius:10px;padding:16px 18px;color:var(--ink);text-decoration:none;font-size:18px;line-height:1.45}
+.em-item b{color:#e01e1e;font-size:28px;font-weight:700;flex:none;line-height:1.2}
+.em-item.more{display:none}
+.em-list.open .em-item.more{display:flex}
+.em-toggle{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:12px;border:1px solid #0a8a3c;border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-size:18px;cursor:pointer}
+.em-toggle span{display:inline-block;transition:transform .2s}
+.em-toggle[aria-expanded="true"] span{transform:rotate(180deg)}
 </style>
 </head>
 <body>
@@ -257,7 +282,6 @@ footer{background:#0d2e26;color:#dce7e1;padding:48px 0 22px}.foot{display:grid;g
  <div class="wrap">
   <div class="eyebrow">সেবা • শৃঙ্খলা • নেতৃত্ব</div>
   <h1>নিজেকে গড়ি, দেশ ও মানুষের সেবায় এগিয়ে চলি</h1>
-  <p>জলঢাকা সরকারি কলেজ রোভার স্কাউট গ্রুপ—দক্ষতা, নেতৃত্ব, মানবিকতা ও দায়িত্ববোধ গড়ে তোলার এক অনুপ্রেরণামূলক পরিবার।</p>
   <p lang="en" style="font-size:17px;opacity:.95">Jaldhaka Govt College Rover Scout Unit — Bangladesh Scouts. Notice board, activities, training and registration.</p>
   <div class="actions"><a class="btn outline" href="#about">আমাদের সম্পর্কে জানুন</a><a class="btn outline" href="#" onclick="openNotice();return false;">নোটিশ বোর্ড</a><a class="btn outline" href="#" onclick="openEligibility();return false;">যোগদানের যোগ্যতা</a><a class="btn outline" href="#" onclick="openForm();return false;">রেজিস্ট্রেশন করুন</a></div>
   <div class="extra-actions">
@@ -311,7 +335,7 @@ footer{background:#0d2e26;color:#dce7e1;padding:48px 0 22px}.foot{display:grid;g
  <div class="wrap">
   <!-- ===== সকল কার্যক্রম: সর্বশেষ পোস্ট ===== -->
   <div class="latest-posts" id="latestPosts">
-   <div class="section-head"><div class="eyebrow">সর্বশেষ আপডেট</div><h2>সকল কার্যক্রম দেখুন</h2></div>
+   <div class="section-head"><div class="eyebrow">সর্বশেষ আপডেট</div><h2>সকল কার্যক্রম</h2></div>
    <div id="latestPostBox"><p class="post-empty">লোড হচ্ছে...</p></div>
    <div class="gallery-open-wrap" id="morePostsWrap"><button class="gallery-btn" type="button" onclick="openActivities()">আরো দেখুন</button></div>
   </div>
@@ -351,13 +375,46 @@ footer{background:#0d2e26;color:#dce7e1;padding:48px 0 22px}.foot{display:grid;g
  </div>
 </section>
 
+
+<section class="utility-section" id="utility">
+ <div class="wrap">
+  <div class="utility-grid">
+   <div class="u-card" id="calendarCard">
+    <div class="cal-head">
+     <button class="cal-nav" type="button" id="calPrev" aria-label="আগের মাস">‹</button>
+     <strong id="calTitle"></strong>
+     <button class="cal-nav" type="button" id="calNext" aria-label="পরের মাস">›</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <button class="cal-today-btn" type="button" id="calToday">আজকের তারিখে ফিরুন</button>
+   </div>
+
+   <div class="u-card">
+    <div class="u-title">জরুরি যোগাযোগ</div>
+    <div class="em-list" id="emList">
+     <a class="em-item" href="tel:333"><span>সরকারি তথ্য ও সেবা</span><b>৩৩৩</b></a>
+     <a class="em-item" href="tel:999"><span>জরুরি সেবা (পুলিশ, ফায়ার সার্ভিস, অ্যাম্বুলেন্স)</span><b>৯৯৯</b></a>
+     <a class="em-item" href="tel:102"><span>ফায়ার সার্ভিস হটলাইন</span><b>১০২</b></a>
+     <a class="em-item more" href="tel:109"><span>নারী ও শিশু নির্যাতন প্রতিরোধ হেল্পলাইন</span><b>১০৯</b></a>
+     <a class="em-item more" href="tel:1098"><span>শিশু হেল্পলাইন</span><b>১০৯৮</b></a>
+     <a class="em-item more" href="tel:16263"><span>স্বাস্থ্য বাতায়ন (স্বাস্থ্যসেবা)</span><b>১৬২৬৩</b></a>
+     <a class="em-item more" href="tel:106"><span>দুর্নীতি দমন কমিশন (দুদক) হটলাইন</span><b>১০৬</b></a>
+     <a class="em-item more" href="tel:16430"><span>জাতীয় আইনগত সহায়তা</span><b>১৬৪৩০</b></a>
+     <a class="em-item more" href="tel:16123"><span>কৃষি কল সেন্টার</span><b>১৬১২৩</b></a>
+    </div>
+    <button class="em-toggle" type="button" id="emToggle" aria-expanded="false"><i style="font-style:normal" id="emToggleText">সকল সেবা দেখুন</i><span>⌄</span></button>
+   </div>
+  </div>
+ </div>
+</section>
+
 </main>
 <footer>
  <div class="wrap">
   <div class="foot">
    <div><h3>জলঢাকা সরকারি কলেজ<br>রোভার স্কাউট গ্রুপ</h3><p lang="en">Jaldhaka Govt College Rover Scout Unit</p><p>সেবা, শৃঙ্খলা ও নেতৃত্বের চর্চায় তরুণদের এগিয়ে যাওয়ার একটি প্ল্যাটফর্ম।</p></div>
    <div><h3>দ্রুত লিংক</h3><a href="#about">আমাদের সম্পর্কে</a><a href="#" onclick="openNotice();return false;">নোটিশ বোর্ড</a><a href="#activities">কার্যক্রম</a><a href="#" onclick="openHistory();return false;">স্কাউটের ইতিহাস</a><a href="#" onclick="openEligibility();return false;">সদস্য হতে যোগ্যতা</a></div>
-   <div><h3>যোগাযোগ</h3><p> সুশান্ত রায়: 01763139644</p><p>আহসান হাবীব: 01827623513</p></div>
+   <div><h3>যোগাযোগ</h3><p> সুশান্ত রায়: 01763139644</p><p>আহসান হাবীব: 01827623513</p> <p> Developer: Ahsan Habib</p></div>
   </div>
   <div class="copyright">© <span id="year"></span> জলঢাকা সরকারি কলেজ রোভার স্কাউট গ্রুপ। সর্বস্বত্ব সংরক্ষিত।</div>
  </div>
@@ -574,7 +631,7 @@ footer{background:#0d2e26;color:#dce7e1;padding:48px 0 22px}.foot{display:grid;g
 <script>
 // হোস্টিং-নিরপেক্ষ কনফিগারেশন: Google Apps Script URL config.js ফাইলে রাখা আছে।
 // ★ এখানে Google Apps Script-এর Web App URL (…/exec দিয়ে শেষ) বসান — রেজিস্ট্রেশন ও নোটিশ দুটোই এই এক URL দিয়ে চলবে।
-var WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbw0pQI88uLh2nfJ-DnwX-CmzjAu0ppFxIdRS7q1bqq8YfR7X-ipq4978iJhb9FNNR09/exec';
+var WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyqdwPWx5t63NWeHGlKMgsf4k3u3I7slRNZ-RojdXazI2-gqn0hQ6eI0uvFVJ4wF5A9/exec';
 var FORM_URL = WEB_APP_URL;
 
 document.getElementById('year').textContent=new Date().getFullYear();
@@ -1135,6 +1192,43 @@ function renderAllPosts(){
 function openActivities(){showModal('activitiesModal')}
 function closeActivities(){closeLightbox();hideModal('activitiesModal')}
 loadPosts();
+
+// ===== ক্যালেন্ডার ও জরুরি যোগাযোগ =====
+(function(){
+ var BN=['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+ var MONTHS=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+ var DOW=['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি'];
+ function bn(n){return String(n).replace(/\d/g,function(d){return BN[+d]});}
+ var grid=document.getElementById('calGrid'),title=document.getElementById('calTitle');
+ if(grid&&title){
+  var now=new Date(),viewY=now.getFullYear(),viewM=now.getMonth();
+  function drawCal(){
+   var t=new Date(),first=new Date(viewY,viewM,1).getDay(),days=new Date(viewY,viewM+1,0).getDate();
+   title.textContent=MONTHS[viewM]+' '+bn(viewY);
+   grid.textContent='';
+   DOW.forEach(function(d,i){var c=document.createElement('div');c.className='cal-dow'+(i===5?' fri':'');c.textContent=d;grid.appendChild(c);});
+   for(var i=0;i<first;i++){var e=document.createElement('div');e.className='cal-day empty';grid.appendChild(e);}
+   for(var d=1;d<=days;d++){
+    var c=document.createElement('div'),wd=(first+d-1)%7;
+    c.className='cal-day'+(wd===5?' fri':'');
+    if(d===t.getDate()&&viewM===t.getMonth()&&viewY===t.getFullYear()) c.className+=' today';
+    c.textContent=bn(d);grid.appendChild(c);
+   }
+  }
+  document.getElementById('calPrev').onclick=function(){viewM--;if(viewM<0){viewM=11;viewY--;}drawCal();};
+  document.getElementById('calNext').onclick=function(){viewM++;if(viewM>11){viewM=0;viewY++;}drawCal();};
+  document.getElementById('calToday').onclick=function(){var n=new Date();viewY=n.getFullYear();viewM=n.getMonth();drawCal();};
+  drawCal();
+ }
+ var tg=document.getElementById('emToggle'),list=document.getElementById('emList'),tx=document.getElementById('emToggleText');
+ if(tg&&list){
+  tg.onclick=function(){
+   var open=list.classList.toggle('open');
+   tg.setAttribute('aria-expanded',open?'true':'false');
+   tx.textContent=open?'কম দেখুন':'সকল সেবা দেখুন';
+  };
+ }
+})();
 
 function openHistory(){showModal('histModal')}
 function closeHistory(){hideModal('histModal')}
