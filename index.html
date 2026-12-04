@@ -1082,7 +1082,7 @@ function buildGallery(){
  grid.innerHTML='<p class="gallery-empty">ছবি লোড হচ্ছে...</p>';
  var manual=cleanList(GALLERY_PHOTOS);
  Promise.all([fetchAdminGallery(), fetchGalleryFolder()]).then(function(res){
-  var admin=cleanList(res[0]); // সবার উপরে — সবশেষ আপলোড করা ছবি
+  var admin=cleanList(res[0]).map(function(u){var m=/drive\.google\.com\/uc\?[^ ]*id=([\w-]+)/.exec(u);return m?'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1600':u;}); // সবার উপরে — সবশেষ আপলোড করা ছবি
   var auto=res[1];
   var seen={}, all=[];
   admin.concat(auto).concat(manual).forEach(function(u){
@@ -1272,31 +1272,34 @@ document.querySelectorAll('.links a').forEach(function(a){
 
 /* ===== সাইট কনফিগ: অ্যাডমিন প্যানেল থেকে ছবি আপডেট ===== */
 (function loadSiteConfig(){
-  if(typeof google === 'undefined' || !google.script) return;
-  google.script.run
-    .withSuccessHandler(function(cfg){
-      if(!cfg) return;
-      /* দায়িত্বরত — ৪ জনের ছবি */
-      var teamImgs = cfg.teamImages || [];
-      teamImgs.forEach(function(src, i){
-        var el = document.getElementById('teamImg'+i);
-        if(el && src) el.src = src;
-      });
-      /* রোভারদের কার্যক্রম — ৬টি কার্ড */
-      var actImgs = cfg.activityImages || [];
-      actImgs.forEach(function(item, i){
-        var el = document.getElementById('actImg'+i);
-        if(el && item && item[0]) el.src = item[0]; /* প্রথম ছবি */
-      });
-      /* ট্রেনিং — ৩টি কার্ড */
-      var trainImgs = cfg.trainingImages || [];
-      trainImgs.forEach(function(item, i){
-        var el = document.getElementById('trainImg'+i);
-        if(el && item && item[0]) el.src = item[0];
-      });
-    })
-    .withFailureHandler(function(){}) /* নীরবে ব্যর্থ — ডিফল্ট ছবি থাকবে */
-    .getSiteConfig();
+  var CK='jgcrsu_siteconfig_v1', defaults={};
+  function el(id){return document.getElementById(id)}
+  function setImg(id, src){
+    var e=el(id); if(!e) return;
+    if(!(id in defaults)) defaults[id]=e.getAttribute('src');
+    var want = src ? src : defaults[id];
+    if(e.getAttribute('src')===want) return;
+    e.onerror=function(){ e.onerror=null; if(defaults[id]) e.src=defaults[id]; }; /* নতুন ছবি লোড না হলে ডিফল্টে ফেরে */
+    e.src=want;
+  }
+  function apply(cfg){
+    if(!cfg) return;
+    for(var i=0;i<4;i++) setImg('teamImg'+i, (cfg.teamImages||[])[i]||'');
+    for(var j=0;j<6;j++){ var a=(cfg.activityImages||[])[j]; setImg('actImg'+j, a&&a[0]?a[0]:''); }
+    for(var k=0;k<3;k++){ var t=(cfg.trainingImages||[])[k]; setImg('trainImg'+k, t&&t[0]?t[0]:''); }
+  }
+  /* আগের সংরক্ষিত কনফিগ দিয়ে সঙ্গে সঙ্গে দেখাই */
+  try{ apply(JSON.parse(localStorage.getItem(CK)||'null')); }catch(e){}
+  /* সার্ভার থেকে সর্বশেষ কনফিগ (JSONP — যেকোনো হোস্টিং থেকে কাজ করে) */
+  if(typeof NOTICE_API_URL==='undefined' || String(NOTICE_API_URL).indexOf('https://script.google.com/macros/s/')!==0) return;
+  window.siteConfigArrived=function(cfg){
+    if(!cfg) return;
+    try{ localStorage.setItem(CK, JSON.stringify(cfg)); }catch(e){}
+    apply(cfg);
+  };
+  var sc=document.createElement('script'); sc.async=true;
+  sc.src=NOTICE_API_URL+'?action=siteconfig&callback=siteConfigArrived&_='+Date.now();
+  document.head.appendChild(sc);
 })();
 
 function handleFormSubmit(event){
