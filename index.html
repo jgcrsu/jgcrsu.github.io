@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
@@ -169,6 +169,12 @@ footer{background:#0d2e26;color:#dce7e1;padding:48px 0 22px}.foot{display:grid;g
 .reg-btn:hover{background:var(--green)}
 .reg-btn:disabled{background:#cbd5e1;cursor:not-allowed}
 #regMsg{text-align:center;margin:14px 0 0;font-weight:600;min-height:22px}
+.reg-success{text-align:center;padding:36px 10px 24px}
+.reg-success[hidden]{display:none}
+.reg-success-icon{font-size:56px;line-height:1}
+.reg-success-msg{font-size:26px;font-weight:700;color:var(--green2);margin:14px 0 26px;line-height:1.5}
+.reg-again{background:none;border:0;padding:6px 10px;font:inherit;font-size:14px;color:#64748b;text-decoration:underline;cursor:pointer}
+.reg-again:hover{color:var(--green)}
 @media(max-width:600px){.reg-grid{grid-template-columns:1fr}}
 
 @media(max-width:850px){.links{display:none;position:absolute;top:76px;left:0;right:0;background:var(--green);padding:18px 5%;flex-direction:column;align-items:flex-start}.links.show{display:flex}.menu{display:block}.about-grid,.form-wrap{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}.foot{grid-template-columns:1fr 1fr}}
@@ -413,7 +419,7 @@ footer{background:#0d2e26;color:#dce7e1;padding:48px 0 22px}.foot{display:grid;g
   <div class="foot">
    <div><h3>জলঢাকা সরকারি কলেজ<br>রোভার স্কাউট গ্রুপ</h3><p lang="en">Jaldhaka Govt College Rover Scout Unit</p><p>সেবা, শৃঙ্খলা ও নেতৃত্বের চর্চায় তরুণদের এগিয়ে যাওয়ার একটি প্ল্যাটফর্ম।</p></div>
    <div><h3>দ্রুত লিংক</h3><a href="#about">আমাদের সম্পর্কে</a><a href="#" onclick="openNotice();return false;">নোটিশ বোর্ড</a><a href="#activities">কার্যক্রম</a><a href="#" onclick="openHistory();return false;">স্কাউটের ইতিহাস</a><a href="#" onclick="openEligibility();return false;">সদস্য হতে যোগ্যতা</a></div>
-   <div><p> Developer: Ahsan Habib</p></div>
+   <div><h3>যোগাযোগ</h3><p> সুশান্ত রায়: 01763139644</p><p>আহসান হাবীব: 01827623513</p> <p> Developer: Ahsan Habib</p></div>
   </div>
   <div class="copyright">© <span id="year"></span> জলঢাকা সরকারি কলেজ রোভার স্কাউট গ্রুপ। সর্বস্বত্ব সংরক্ষিত।</div>
  </div>
@@ -597,7 +603,7 @@ footer{background:#0d2e26;color:#dce7e1;padding:48px 0 22px}.foot{display:grid;g
  <div class="modal-box">
   <div class="modal-bar"><span>রোভার স্কাউট রেজিস্ট্রেশন (BS ID)</span><button class="modal-share" type="button" onclick="shareModal()" aria-label="লিংক শেয়ার করুন">🔗 শেয়ার</button><button class="modal-close" onclick="closeForm()" aria-label="বন্ধ করুন">×</button></div>
   <div class="modal-body">
-   <p class="sub">সঠিক তথ্য দিয়ে নিচের ফর্মটি নির্ভুলভাবে পূরণ করুন</p>
+   <p class="sub" id="regSub">সঠিক তথ্য দিয়ে নিচের ফর্মটি নির্ভুলভাবে পূরণ করুন</p>
    <form id="registrationForm" autocomplete="off" onsubmit="handleFormSubmit(event)">
     <div class="reg-grid">
     <div class="reg-field"><label for="nameBn">নাম (বাংলা)</label><input type="text" id="nameBn" placeholder="আপনার সম্পূর্ণ নাম বাংলায় লিখুন" required></div>
@@ -624,6 +630,11 @@ footer{background:#0d2e26;color:#dce7e1;padding:48px 0 22px}.foot{display:grid;g
     <button type="submit" class="reg-btn" id="submitBtn">সাবমিট করুন</button>
     <p id="regMsg" role="status" aria-live="polite"></p>
    </form>
+   <div id="regSuccess" class="reg-success" role="status" aria-live="polite" hidden>
+    <div class="reg-success-icon">✅</div>
+    <p class="reg-success-msg">অভিনন্দন! আপনার তথ্য সফলভাবে জমা হয়েছে।</p>
+    <button type="button" class="reg-again" onclick="showRegForm()">নতুন ফর্ম পূরণ করুন</button>
+   </div>
   </div>
  </div>
 </div>
@@ -1349,6 +1360,23 @@ function openRegModal(){
   document.getElementById('regModal').classList.add('active');
 }
 
+/* সফল হলে ফর্ম সরিয়ে বড় বার্তা; নিচে ছোট লিংক চাপলে আবার ফর্ম */
+function showRegSuccess(){
+ var f=document.getElementById('registrationForm');
+ f.reset(); f.style.display='none';
+ document.getElementById('regSub').style.display='none';
+ document.getElementById('regMsg').textContent='';
+ document.getElementById('regSuccess').hidden=false;
+ var body=document.querySelector('#regModal .modal-body'); if(body) body.scrollTop=0;
+}
+function showRegForm(){
+ document.getElementById('regSuccess').hidden=true;
+ document.getElementById('registrationForm').style.display='';
+ document.getElementById('regSub').style.display='';
+ document.getElementById('regMsg').textContent='';
+ var body=document.querySelector('#regModal .modal-body'); if(body) body.scrollTop=0;
+}
+
 function handleFormSubmit(event){
  event.preventDefault();
  var form=document.getElementById('registrationForm');
@@ -1377,10 +1405,8 @@ function handleFormSubmit(event){
  if(hasGAS){
   google.script.run
   .withSuccessHandler(function(res){
-   msg.style.color='#10b981';
-   msg.textContent=res||'অভিনন্দন! আপনার তথ্য সফলভাবে জমা হয়েছে।';
-   form.reset();
    btn.disabled=false;btn.textContent='সাবমিট করুন';
+   showRegSuccess();
   })
   .withFailureHandler(function(err){
    msg.style.color='#ef4444';
@@ -1395,9 +1421,7 @@ function handleFormSubmit(event){
  .then(function(r){return r.json();})
  .then(function(res){
   if(res && res.ok){
-   msg.style.color='#10b981';
-   msg.textContent='অভিনন্দন! আপনার তথ্য সফলভাবে জমা হয়েছে।';
-   form.reset();
+   showRegSuccess();
   } else {
    msg.style.color='#ef4444';
    msg.textContent=(res&&res.error&&res.error!=='unauthorized')?res.error:'জমা হয়নি। আবার চেষ্টা করুন।';
