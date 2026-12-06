@@ -413,7 +413,7 @@ footer{background:#0d2e26;color:#dce7e1;padding:48px 0 22px}.foot{display:grid;g
   <div class="foot">
    <div><h3>জলঢাকা সরকারি কলেজ<br>রোভার স্কাউট গ্রুপ</h3><p lang="en">Jaldhaka Govt College Rover Scout Unit</p><p>সেবা, শৃঙ্খলা ও নেতৃত্বের চর্চায় তরুণদের এগিয়ে যাওয়ার একটি প্ল্যাটফর্ম।</p></div>
    <div><h3>দ্রুত লিংক</h3><a href="#about">আমাদের সম্পর্কে</a><a href="#" onclick="openNotice();return false;">নোটিশ বোর্ড</a><a href="#activities">কার্যক্রম</a><a href="#" onclick="openHistory();return false;">স্কাউটের ইতিহাস</a><a href="#" onclick="openEligibility();return false;">সদস্য হতে যোগ্যতা</a></div>
-   <div><h3>যোগাযোগ</h3><p> সুশান্ত রায়: 01763139644</p><p>আহসান হাবীব: 01827623513</p> <p> Developer: Ahsan Habib</p></div>
+   <div><p> Developer: Ahsan Habib</p></div>
   </div>
   <div class="copyright">© <span id="year"></span> জলঢাকা সরকারি কলেজ রোভার স্কাউট গ্রুপ। সর্বস্বত্ব সংরক্ষিত।</div>
  </div>
@@ -633,9 +633,6 @@ footer{background:#0d2e26;color:#dce7e1;padding:48px 0 22px}.foot{display:grid;g
 // ★ এখানে Google Apps Script-এর Web App URL (…/exec দিয়ে শেষ) বসান — রেজিস্ট্রেশন ও নোটিশ দুটোই এই এক URL দিয়ে চলবে।
 var WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyo6osn98iL3m7ODqADul6H7vKJ-agJQdwLlyzJ69V5KWxTyJfgEPqR70EJSsxI_pxW/exec';
 var FORM_URL = WEB_APP_URL;
-/* Public form token: this is visible in the public website source, so it is NOT a secret.
-   It only blocks requests that do not know the shared token. Set the same value in Script Properties. */
-var SUBMIT_KEY = 'sc_jgcrsu_2024';
 
 document.getElementById('year').textContent=new Date().getFullYear();
 
@@ -1011,13 +1008,9 @@ loadRemoteNotices();
 function openEligibility(){showModal('eligibilityModal')}
 function closeEligibility(){hideModal('eligibilityModal')}
 function openForm(){
-  if (!_regStatusReady) {
-    _regOpenRequested = true;
-    _showRegClosed('রেজিস্ট্রেশনের অবস্থা যাচাই হচ্ছে। একটু অপেক্ষা করুন...');
-    return;
-  }
-  if (!_regStatus || !_regStatus.ok) {
-    _showRegClosed((_regStatus && _regStatus.msg) || 'রেজিস্ট্রেশনের অবস্থা যাচাই করা যাচ্ছে না।');
+  /* রেজিস্ট্রেশন বন্ধ কিনা আগে দেখি */
+  if(_regStatus && !_regStatus.ok){
+    _showRegClosed(_regStatus.msg);
     return;
   }
   showModal('regModal');
@@ -1317,41 +1310,15 @@ document.querySelectorAll('.links a').forEach(function(a){
   document.head.appendChild(sc);
 })();
 
-/* রেজিস্ট্রেশন অবস্থা সার্ভার থেকে যাচাই — উত্তর না এলে নিরাপত্তার জন্য ফর্ম বন্ধ থাকবে */
-var _regStatus = null;
-var _regStatusReady = false;
-var _regStatusRequested = false;
-var _regOpenRequested = false;
-function checkRegStatus(){
-  if (_regStatusRequested) return;
-  _regStatusRequested = true;
-  var finished = false;
-  function finish(d){
-    if(finished) return;
-    finished = true;
-    _regStatus = d && typeof d.ok === 'boolean' ? d : {ok:false,msg:'রেজিস্ট্রেশনের অবস্থা যাচাই করা যাচ্ছে না।'};
-    _regStatusReady = true;
-    if(_regOpenRequested){
-      _regOpenRequested = false;
-      var box = document.getElementById('_regClosedBox');
-      if(box) box.remove();
-      if(_regStatus.ok) showModal('regModal');
-      else _showRegClosed(_regStatus.msg);
-    }
-  }
-  if(typeof NOTICE_API_URL==='undefined' || NOTICE_API_URL.indexOf('https://script.google.com/macros/s/')!==0){
-    finish({ok:false,msg:'রেজিস্ট্রেশন সার্ভার সংযুক্ত নেই।'});
-    return;
-  }
-  window._regStatusArrived = finish;
-  var sc = document.createElement('script');
-  sc.async = true;
+/* রেজিস্ট্রেশন উইন্ডো চেক — modal খোলার আগে */
+var _regStatus = null; /* null = এখনো জানা যায়নি, {ok,msg} = জানা */
+(function checkRegStatus(){
+  if(typeof NOTICE_API_URL==='undefined'||NOTICE_API_URL.indexOf('https://script.google.com/macros/s/')!==0) return;
+  window._regStatusArrived = function(d){ _regStatus = d; };
+  var sc = document.createElement('script'); sc.async = true;
   sc.src = NOTICE_API_URL + '?action=regstatus&callback=_regStatusArrived&_=' + Date.now();
-  sc.onerror = function(){ finish({ok:false,msg:'রেজিস্ট্রেশনের অবস্থা যাচাই করা যাচ্ছে না। পরে আবার চেষ্টা করুন।'}); };
   document.head.appendChild(sc);
-  setTimeout(function(){ finish({ok:false,msg:'রেজিস্ট্রেশন সার্ভার থেকে উত্তর পাওয়া যায়নি। পরে আবার চেষ্টা করুন।'}); },10000);
-}
-checkRegStatus();
+})();
 
 /* রেজিস্ট্রেশন বন্ধ থাকলে সুন্দর বার্তা দেখাই */
 function _showRegClosed(msg){
@@ -1373,7 +1340,14 @@ function _showRegClosed(msg){
   box.style.display = 'flex';
 }
 
-function openRegModal(){ openForm(); }
+function openRegModal(){
+  /* সার্ভার থেকে স্ট্যাটাস এলে দেখাই, না এলে সরাসরি খুলি (graceful) */
+  if(_regStatus && !_regStatus.ok){
+    _showRegClosed(_regStatus.msg);
+    return;
+  }
+  document.getElementById('regModal').classList.add('active');
+}
 
 function handleFormSubmit(event){
  event.preventDefault();
@@ -1382,10 +1356,9 @@ function handleFormSubmit(event){
  var msg=document.getElementById('regMsg');
  if(!form.checkValidity()){form.reportValidity();return;}
  if(btn.disabled)return;
- /* সার্ভারের অবস্থা নিশ্চিত না হলে কোনো তথ্য পাঠাব না */
- if(!_regStatusReady || !_regStatus || !_regStatus.ok){
-   msg.style.color='#ef4444';
-   msg.textContent=(_regStatus && _regStatus.msg) || 'রেজিস্ট্রেশনের অবস্থা যাচাই হচ্ছে। পরে আবার চেষ্টা করুন।';
+ /* সার্ভার-সাইড চেকের আগে client-side দ্রুত চেক */
+ if(_regStatus && !_regStatus.ok){
+   _showRegClosed(_regStatus.msg);
    return;
  }
  var hasGAS=(typeof google!=='undefined'&&google.script&&google.script.run);
@@ -1397,7 +1370,6 @@ function handleFormSubmit(event){
  var ids=['nameBn','nameEn','fatherBn','fatherEn','motherBn','motherEn','dob','nid','class','department','roll','mobile','email','upazila','postCode','unionName','village','ward','bloodGroup'];
  var data={};
  ids.forEach(function(id){data[id]=document.getElementById(id).value.trim()});
- data._key = SUBMIT_KEY;
 
  btn.disabled=true;btn.textContent='জমা হচ্ছে...';
  msg.style.color='#0284c7';msg.textContent='দয়া করে অপেক্ষা করুন...';
@@ -1419,11 +1391,17 @@ function handleFormSubmit(event){
   return;
  }
 
- fetch(FORM_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data)})
- .then(function(){
-  msg.style.color='#0a6ea8';
-  msg.textContent='অনুরোধ পাঠানো হয়েছে। এই হোস্টিং পদ্ধতিতে সার্ভারের চূড়ান্ত উত্তর ব্রাউজার থেকে পড়া যায় না; জমা নিশ্চিত করতে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।';
-  form.reset();
+ fetch(FORM_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data)})
+ .then(function(r){return r.json();})
+ .then(function(res){
+  if(res && res.ok){
+   msg.style.color='#10b981';
+   msg.textContent='অভিনন্দন! আপনার তথ্য সফলভাবে জমা হয়েছে।';
+   form.reset();
+  } else {
+   msg.style.color='#ef4444';
+   msg.textContent=(res&&res.error&&res.error!=='unauthorized')?res.error:'জমা হয়নি। আবার চেষ্টা করুন।';
+  }
  })
  .catch(function(){
   msg.style.color='#ef4444';
