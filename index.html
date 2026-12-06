@@ -587,7 +587,7 @@ footer{background:#0d2e26;color:#dce7e1;padding:48px 0 22px}.foot{display:grid;g
      <li>প্রতিষ্ঠান ও স্কাউটসের নির্ধারিত যাচাই/নিবন্ধন প্রক্রিয়া সম্পন্ন করুন।</li>
     </ul><div class="notice">বয়সসীমা, সদস্যপদ ও নিবন্ধনের চূড়ান্ত শর্ত বাংলাদেশ স্কাউটস এবং কলেজ কর্তৃপক্ষের সর্বশেষ নিয়ম অনুযায়ী নিশ্চিত করতে হবে।</div></div>
    </div>
-   <div class="eligibility-register"><button class="btn" type="button" onclick="showModal('regModal')" style="padding:14px 34px;font-size:18px">রেজিস্ট্রেশন করুন</button></div>
+   <div class="eligibility-register"><button class="btn" type="button" onclick="openForm()" style="padding:14px 34px;font-size:18px">রেজিস্ট্রেশন করুন</button></div>
   </div>
  </div>
 </div>
@@ -607,6 +607,7 @@ footer{background:#0d2e26;color:#dce7e1;padding:48px 0 22px}.foot{display:grid;g
     <div class="reg-field"><label for="motherBn">মাতার নাম (বাংলা)</label><input type="text" id="motherBn" placeholder="মাতার নাম বাংলায় লিখুন" required></div>
     <div class="reg-field"><label for="motherEn">Mother's Name (English)</label><input type="text" id="motherEn" placeholder="Enter mother's name in English" required></div>
     <div class="reg-field"><label for="dob">জন্ম তারিখ (Date of Birth)</label><input type="date" id="dob" required></div>
+    <div class="reg-field"><label for="nid">এনআইডি / জন্ম নিবন্ধন নম্বর</label><input type="text" id="nid" inputmode="numeric" pattern="[0-9]{10,20}" maxlength="20" placeholder="শুধু সংখ্যা লিখুন (১০-২০ ডিজিট)" required></div>
     
     <div class="reg-field"><label for="class">শ্রেণি (Class)</label><input type="text" id="class" placeholder="যেমন: একাদশ / দ্বাদশ" required></div>
     <div class="reg-field"><label for="department">বিভাগ (Department)</label><input type="text" id="department" placeholder="যেমন: বিজ্ঞান / মানবিক / ব্যবসায় শিক্ষা"></div>
@@ -632,6 +633,9 @@ footer{background:#0d2e26;color:#dce7e1;padding:48px 0 22px}.foot{display:grid;g
 // ★ এখানে Google Apps Script-এর Web App URL (…/exec দিয়ে শেষ) বসান — রেজিস্ট্রেশন ও নোটিশ দুটোই এই এক URL দিয়ে চলবে।
 var WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyo6osn98iL3m7ODqADul6H7vKJ-agJQdwLlyzJ69V5KWxTyJfgEPqR70EJSsxI_pxW/exec';
 var FORM_URL = WEB_APP_URL;
+/* Public form token: this is visible in the public website source, so it is NOT a secret.
+   It only blocks requests that do not know the shared token. Set the same value in Script Properties. */
+var SUBMIT_KEY = 'sc_jgcrsu_2024';
 
 document.getElementById('year').textContent=new Date().getFullYear();
 
@@ -1006,7 +1010,18 @@ loadRemoteNotices();
 
 function openEligibility(){showModal('eligibilityModal')}
 function closeEligibility(){hideModal('eligibilityModal')}
-function openForm(){showModal('regModal')}
+function openForm(){
+  if (!_regStatusReady) {
+    _regOpenRequested = true;
+    _showRegClosed('রেজিস্ট্রেশনের অবস্থা যাচাই হচ্ছে। একটু অপেক্ষা করুন...');
+    return;
+  }
+  if (!_regStatus || !_regStatus.ok) {
+    _showRegClosed((_regStatus && _regStatus.msg) || 'রেজিস্ট্রেশনের অবস্থা যাচাই করা যাচ্ছে না।');
+    return;
+  }
+  showModal('regModal');
+}
 function closeForm(){hideModal('regModal')}
 function openSong(){showModal('songModal')}
 function closeSong(){hideModal('songModal')}
@@ -1302,6 +1317,64 @@ document.querySelectorAll('.links a').forEach(function(a){
   document.head.appendChild(sc);
 })();
 
+/* রেজিস্ট্রেশন অবস্থা সার্ভার থেকে যাচাই — উত্তর না এলে নিরাপত্তার জন্য ফর্ম বন্ধ থাকবে */
+var _regStatus = null;
+var _regStatusReady = false;
+var _regStatusRequested = false;
+var _regOpenRequested = false;
+function checkRegStatus(){
+  if (_regStatusRequested) return;
+  _regStatusRequested = true;
+  var finished = false;
+  function finish(d){
+    if(finished) return;
+    finished = true;
+    _regStatus = d && typeof d.ok === 'boolean' ? d : {ok:false,msg:'রেজিস্ট্রেশনের অবস্থা যাচাই করা যাচ্ছে না।'};
+    _regStatusReady = true;
+    if(_regOpenRequested){
+      _regOpenRequested = false;
+      var box = document.getElementById('_regClosedBox');
+      if(box) box.remove();
+      if(_regStatus.ok) showModal('regModal');
+      else _showRegClosed(_regStatus.msg);
+    }
+  }
+  if(typeof NOTICE_API_URL==='undefined' || NOTICE_API_URL.indexOf('https://script.google.com/macros/s/')!==0){
+    finish({ok:false,msg:'রেজিস্ট্রেশন সার্ভার সংযুক্ত নেই।'});
+    return;
+  }
+  window._regStatusArrived = finish;
+  var sc = document.createElement('script');
+  sc.async = true;
+  sc.src = NOTICE_API_URL + '?action=regstatus&callback=_regStatusArrived&_=' + Date.now();
+  sc.onerror = function(){ finish({ok:false,msg:'রেজিস্ট্রেশনের অবস্থা যাচাই করা যাচ্ছে না। পরে আবার চেষ্টা করুন।'}); };
+  document.head.appendChild(sc);
+  setTimeout(function(){ finish({ok:false,msg:'রেজিস্ট্রেশন সার্ভার থেকে উত্তর পাওয়া যায়নি। পরে আবার চেষ্টা করুন।'}); },10000);
+}
+checkRegStatus();
+
+/* রেজিস্ট্রেশন বন্ধ থাকলে সুন্দর বার্তা দেখাই */
+function _showRegClosed(msg){
+  var box = document.getElementById('_regClosedBox');
+  if(!box){
+    box = document.createElement('div');
+    box.id = '_regClosedBox';
+    box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:16px';
+    box.innerHTML = '<div style="background:#fff;border-radius:16px;padding:32px 28px;max-width:360px;width:100%;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.18)">'
+      + '<div style="font-size:48px;margin-bottom:12px">🔒</div>'
+      + '<p id="_regClosedMsg" style="font-size:1.05rem;font-weight:600;color:#1e293b;margin:0 0 20px"></p>'
+      + '<button id="_regClosedOkBtn" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:10px 28px;font-size:1rem;cursor:pointer">ঠিক আছে</button>'
+      + '</div>';
+    box.addEventListener('click', function(e){ if(e.target===box) box.remove(); });
+    box.querySelector('#_regClosedOkBtn').addEventListener('click', function(){ box.remove(); });
+    document.body.appendChild(box);
+  }
+  document.getElementById('_regClosedMsg').textContent = msg || 'রেজিস্ট্রেশন এই মুহূর্তে বন্ধ আছে।';
+  box.style.display = 'flex';
+}
+
+function openRegModal(){ openForm(); }
+
 function handleFormSubmit(event){
  event.preventDefault();
  var form=document.getElementById('registrationForm');
@@ -1309,15 +1382,22 @@ function handleFormSubmit(event){
  var msg=document.getElementById('regMsg');
  if(!form.checkValidity()){form.reportValidity();return;}
  if(btn.disabled)return;
+ /* সার্ভারের অবস্থা নিশ্চিত না হলে কোনো তথ্য পাঠাব না */
+ if(!_regStatusReady || !_regStatus || !_regStatus.ok){
+   msg.style.color='#ef4444';
+   msg.textContent=(_regStatus && _regStatus.msg) || 'রেজিস্ট্রেশনের অবস্থা যাচাই হচ্ছে। পরে আবার চেষ্টা করুন।';
+   return;
+ }
  var hasGAS=(typeof google!=='undefined'&&google.script&&google.script.run);
  if(!hasGAS&&FORM_URL.indexOf('https://script.google.com/')!==0){
   msg.style.color='#ef4444';
   msg.textContent='ফর্মের সার্ভার এখনো সংযুক্ত করা হয়নি।';
   return;
  }
- var ids=['nameBn','nameEn','fatherBn','fatherEn','motherBn','motherEn','dob','class','department','roll','mobile','email','upazila','postCode','unionName','village','ward','bloodGroup'];
+ var ids=['nameBn','nameEn','fatherBn','fatherEn','motherBn','motherEn','dob','nid','class','department','roll','mobile','email','upazila','postCode','unionName','village','ward','bloodGroup'];
  var data={};
  ids.forEach(function(id){data[id]=document.getElementById(id).value.trim()});
+ data._key = SUBMIT_KEY;
 
  btn.disabled=true;btn.textContent='জমা হচ্ছে...';
  msg.style.color='#0284c7';msg.textContent='দয়া করে অপেক্ষা করুন...';
@@ -1341,8 +1421,8 @@ function handleFormSubmit(event){
 
  fetch(FORM_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data)})
  .then(function(){
-  msg.style.color='#10b981';
-  msg.textContent='অভিনন্দন! আপনার তথ্য সফলভাবে জমা হয়েছে।';
+  msg.style.color='#0a6ea8';
+  msg.textContent='অনুরোধ পাঠানো হয়েছে। এই হোস্টিং পদ্ধতিতে সার্ভারের চূড়ান্ত উত্তর ব্রাউজার থেকে পড়া যায় না; জমা নিশ্চিত করতে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।';
   form.reset();
  })
  .catch(function(){
