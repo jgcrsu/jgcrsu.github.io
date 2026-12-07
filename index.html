@@ -743,6 +743,9 @@ function showModal(id, noHistory, regChecked){
  if(!modal) return;
  if(id==='galleryModal') buildGallery();
  if(id==='activitiesModal') renderAllPosts();
+ if(id==='noticeModal') refreshNow('notices');
+ if(id==='activitiesModal') refreshNow('posts');
+ if(id==='galleryModal') refreshNow('gallery');
  document.querySelectorAll('.modal.open').forEach(function(item){item.classList.remove('open')});
  modal.classList.add('open');
  activeModalId=id;
@@ -1071,17 +1074,20 @@ function renderGallery(list){
  });
 }
 // অ্যাডমিন প্যানেল থেকে যোগ করা ছবি (সার্ভার থেকে JSONP দিয়ে আসে, নতুনগুলো তালিকার শুরুতে)
+var _galCbN=0, galleryReady=false;
 function fetchAdminGallery(){
  return new Promise(function(resolve){
   if(!NOTICE_API_URL || NOTICE_API_URL.indexOf('https://script.google.com/macros/s/')!==0){ resolve([]); return; }
   var done=false;
-  window.adminGalleryArrived=function(data){
+  var cbName='adminGalleryArrived'+(++_galCbN);
+  window[cbName]=function(data){
    done=true;
+   try{delete window[cbName];}catch(e){window[cbName]=undefined;}
    resolve(data && Array.isArray(data.images) ? data.images : []);
   };
   var script=document.createElement('script');
   script.async=true;
-  script.src=NOTICE_API_URL+'?action=gallery&callback=adminGalleryArrived&_='+Date.now();
+  script.src=NOTICE_API_URL+'?action=gallery&callback='+cbName+'&_='+Date.now();
   script.onerror=function(){ if(!done) resolve([]); };
   document.head.appendChild(script);
   setTimeout(function(){ if(!done) resolve([]); },6000);
@@ -1093,15 +1099,26 @@ function buildGallery(){
  galleryBuilt=true;
  grid.style.display='block';
  grid.innerHTML='<p class="gallery-empty">ছবি লোড হচ্ছে...</p>';
- var manual=cleanList(GALLERY_PHOTOS);
  Promise.all([fetchAdminGallery(), fetchGalleryFolder()]).then(function(res){
-  var admin=cleanList(res[0]).map(function(u){var m=/drive\.google\.com\/uc\?[^ ]*id=([\w-]+)/.exec(u);return m?'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1600':u;}); // সবার উপরে — সবশেষ আপলোড করা ছবি
-  var auto=res[1];
-  var seen={}, all=[];
-  admin.concat(auto).concat(manual).forEach(function(u){
-   if(!seen[u]){ seen[u]=1; all.push(u); }
-  });
-  renderGallery(all);
+  renderGallery(composeGallery(res));
+  galleryReady=true;
+ });
+}
+function composeGallery(res){
+ var manual=cleanList(GALLERY_PHOTOS);
+ var admin=cleanList(res[0]).map(function(u){var m=/drive\.google\.com\/uc\?[^ ]*id=([\w-]+)/.exec(u);return m?'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1600':u;}); // সবার উপরে — সবশেষ আপলোড করা ছবি
+ var seen={}, all=[];
+ admin.concat(res[1]).concat(manual).forEach(function(u){
+  if(!seen[u]){ seen[u]=1; all.push(u); }
+ });
+ return all;
+}
+// গ্যালারি আগেই আঁকা থাকলে, পেছনে নতুন তালিকা এনে বদলালে তবেই আবার আঁকে (ঝলকানি নেই)
+function refreshGallery(){
+ if(!galleryReady) return;
+ Promise.all([fetchAdminGallery(), fetchGalleryFolder()]).then(function(res){
+  var all=composeGallery(res);
+  if(JSON.stringify(all)!==JSON.stringify(galleryList)) renderGallery(all);
  });
 }
 
@@ -1287,13 +1304,27 @@ document.querySelectorAll('.links a').forEach(function(a){
 (function loadSiteConfig(){
   var CK='jgcrsu_siteconfig_v1', defaults={};
   function el(id){return document.getElementById(id)}
+  /* Google Drive-এর ছবি একটি লিংকে না এলে পরের লিংক চেষ্টা করে; সবগুলো ব্যর্থ হলে তবেই ডিফল্টে ফেরে */
+  function driveId(u){ var m=/drive\.google\.com\/(?:thumbnail\?id=|uc\?[^#]*?id=|file\/d\/)([\w-]+)/.exec(u||'')||/lh3\.googleusercontent\.com\/d\/([\w-]+)/.exec(u||''); return m?m[1]:''; }
+  function candidates(src){
+    var d=driveId(src); if(!d) return [src];
+    return ['https://drive.google.com/thumbnail?id='+d+'&sz=w1600','https://lh3.googleusercontent.com/d/'+d+'=w1600','https://drive.google.com/uc?export=view&id='+d];
+  }
   function setImg(id, src){
     var e=el(id); if(!e) return;
     if(!(id in defaults)) defaults[id]=e.getAttribute('src');
     var want = src ? src : defaults[id];
-    if(e.getAttribute('src')===want) return;
-    e.onerror=function(){ e.onerror=null; if(defaults[id]) e.src=defaults[id]; }; /* নতুন ছবি লোড না হলে ডিফল্টে ফেরে */
-    e.src=want;
+    if(e.getAttribute('data-want')===want) return;
+    e.setAttribute('data-want',want);
+    if(src && driveId(src)) e.referrerPolicy='no-referrer';   /* নোটিশের ছবির মতোই — রেফারার ছাড়া Drive ছবি আসে */
+    var list = src ? candidates(src) : [defaults[id]], n=0;
+    e.onerror=function(){
+      n++;
+      if(n<list.length){ e.src=list[n]; return; }
+      e.onerror=null;
+      if(defaults[id] && e.getAttribute('src')!==defaults[id]) e.src=defaults[id];
+    };
+    e.src=list[0];
   }
   function apply(cfg){
     if(!cfg) return;
@@ -1310,16 +1341,23 @@ document.querySelectorAll('.links a').forEach(function(a){
     try{ localStorage.setItem(CK, JSON.stringify(cfg)); }catch(e){}
     apply(cfg);
   };
-  var sc=document.createElement('script'); sc.async=true;
-  sc.src=NOTICE_API_URL+'?action=siteconfig&callback=siteConfigArrived&_='+Date.now();
-  document.head.appendChild(sc);
+  window.reloadSiteConfig=function(){
+    var sc=document.createElement('script'); sc.async=true;
+    sc.onload=sc.onerror=function(){ if(sc.parentNode) sc.parentNode.removeChild(sc); };
+    sc.src=NOTICE_API_URL+'?action=siteconfig&callback=siteConfigArrived&_='+Date.now();
+    document.head.appendChild(sc);
+  };
+  window.reloadSiteConfig();
 })();
 
 /* রেজিস্ট্রেশন উইন্ডো চেক — modal খোলার আগে */
 var _regStatus = null; /* null = এখনো জানা যায়নি, {ok,msg} = জানা */
+var REG_CK='jgcrsu_regstatus_v1';
+function saveRegStatus(d){ _regStatus=d; try{localStorage.setItem(REG_CK,JSON.stringify({t:Date.now(),d:d}));}catch(e){} }
+try{ var _rs=JSON.parse(localStorage.getItem(REG_CK)||'null'); if(_rs&&_rs.d&&Date.now()-_rs.t<600000) _regStatus=_rs.d; }catch(e){}
 (function checkRegStatus(){
   if(typeof NOTICE_API_URL==='undefined'||NOTICE_API_URL.indexOf('https://script.google.com/macros/s/')!==0) return;
-  window._regStatusArrived = function(d){ _regStatus = d; };
+  window._regStatusArrived = function(d){ if(d) saveRegStatus(d); };
   var sc = document.createElement('script'); sc.async = true;
   sc.src = NOTICE_API_URL + '?action=regstatus&callback=_regStatusArrived&_=' + Date.now();
   document.head.appendChild(sc);
@@ -1342,19 +1380,31 @@ function fetchRegStatus(cb){
   document.head.appendChild(sc);
   setTimeout(function(){ finish(null); },6000);
 }
+function closeRegClosedBox(){ var b=document.getElementById('_regClosedBox'); if(b&&b.parentNode) b.parentNode.removeChild(b); }
 function gateRegModal(noHistory){
+  var st=_regStatus;
+  /* আগে থেকে জানা অবস্থায় সাথে সাথে সিদ্ধান্ত — সার্ভারের উত্তরের জন্য বসে থাকি না */
+  if(st && st.ok===false){
+    try{ setHash('',false); }catch(e){}
+    _showRegClosed(st.msg);
+  } else {
+    showModal('regModal',noHistory,true);   /* চালু বা এখনো অজানা: সাথে সাথে খুলি (সার্ভার জমার সময় আবার আটকাবে) */
+  }
+  /* পেছনে সার্ভার থেকে নিশ্চিত হই; অবস্থা বদলে থাকলে ঠিক করে দিই */
   if(_regGateBusy) return;
   _regGateBusy=true;
   fetchRegStatus(function(d){
     _regGateBusy=false;
-    if(d) _regStatus=d;
-    var st=d||_regStatus;                 /* সংযোগ ব্যর্থ হলে আগের জানা অবস্থা; সার্ভার জমার সময় আবার আটকাবে */
-    if(st && st.ok===false){
-      try{ setHash('',false); }catch(e){}  /* #register / register.html লিংকে এসে থাকলে হোমে ফেরা */
-      _showRegClosed(st.msg);
-      return;
+    if(!d) return;
+    saveRegStatus(d);
+    if(d.ok===false){
+      var m=document.getElementById('regModal');
+      if(m && m.classList.contains('open')) hideModal('regModal');
+      _showRegClosed(d.msg);
+    } else if(st && st.ok===false){
+      closeRegClosedBox();                  /* এইমাত্র চালু হয়েছে */
+      showModal('regModal',noHistory,true);
     }
-    showModal('regModal',noHistory,true);
   });
 }
 
@@ -1453,6 +1503,33 @@ function handleFormSubmit(event){
  })
  .finally(function(){btn.disabled=false;btn.textContent='সাবমিট করুন'});
 }
+
+/* ===== রিফ্রেশ ছাড়াই নতুন তথ্য: পপআপ খোলা / ট্যাবে ফেরা / খোলা পপআপে ৬০ সেকেন্ড পরপর ===== */
+var _refreshAt;
+function refreshNow(kind,minGap){
+ if(!_refreshAt) _refreshAt={};   /* সাইট খোলার মুহূর্তে লিংক থেকে পপআপ খুললেও যেন না ভাঙে */
+ var now=Date.now(), gap=(minGap===undefined?8000:minGap);
+ if(_refreshAt[kind] && now-_refreshAt[kind]<gap) return;
+ _refreshAt[kind]=now;
+ try{
+  if(kind==='notices'){ noticeRetry=0; loadRemoteNotices(); }
+  else if(kind==='posts'){ postsRetry=0; loadPosts(); }
+  else if(kind==='gallery'){ refreshGallery(); }
+  else if(kind==='config'){ if(window.reloadSiteConfig) window.reloadSiteConfig(); }
+  else if(kind==='reg'){ fetchRegStatus(function(d){ if(d) saveRegStatus(d); }); }
+ }catch(e){}
+}
+document.addEventListener('visibilitychange',function(){
+ if(document.visibilityState!=='visible') return;
+ refreshNow('notices',30000); refreshNow('posts',30000); refreshNow('config',30000); refreshNow('reg',30000);
+ if(activeModalId==='galleryModal') refreshNow('gallery',30000);
+});
+setInterval(function(){
+ if(document.visibilityState!=='visible') return;
+ if(activeModalId==='noticeModal') refreshNow('notices',50000);
+ else if(activeModalId==='activitiesModal') refreshNow('posts',50000);
+ else if(activeModalId==='galleryModal') refreshNow('gallery',50000);
+},60000);
 </script>
 </body>
 </html>
