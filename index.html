@@ -737,7 +737,8 @@ function currentShareUrl(){
  return location.origin+pathFor(activeModalId?(MODAL_HASH[activeModalId]||activeModalId):'');
 }
 
-function showModal(id, noHistory){
+function showModal(id, noHistory, regChecked){
+ if(id==='regModal' && !regChecked){ gateRegModal(noHistory); return; }
  var modal=document.getElementById(id);
  if(!modal) return;
  if(id==='galleryModal') buildGallery();
@@ -1018,14 +1019,7 @@ loadRemoteNotices();
 
 function openEligibility(){showModal('eligibilityModal')}
 function closeEligibility(){hideModal('eligibilityModal')}
-function openForm(){
-  /* রেজিস্ট্রেশন বন্ধ কিনা আগে দেখি */
-  if(_regStatus && !_regStatus.ok){
-    _showRegClosed(_regStatus.msg);
-    return;
-  }
-  showModal('regModal');
-}
+function openForm(){ showModal('regModal'); }
 function closeForm(){hideModal('regModal')}
 function openSong(){showModal('songModal')}
 function closeSong(){hideModal('songModal')}
@@ -1331,6 +1325,39 @@ var _regStatus = null; /* null = এখনো জানা যায়নি, {
   document.head.appendChild(sc);
 })();
 
+/* প্রতিবার ফর্ম খোলার আগে সার্ভার থেকে নতুন স্ট্যাটাস আনা (বাটন, শেয়ার লিংক, #register সবখানে) */
+var _regGateBusy=false, _regCbN=0;
+function fetchRegStatus(cb){
+  if(typeof NOTICE_API_URL==='undefined'||String(NOTICE_API_URL).indexOf('https://script.google.com/macros/s/')!==0){ cb(null); return; }
+  var name='_regGate'+(++_regCbN), done=false, sc=document.createElement('script');
+  function finish(d){
+    if(done) return; done=true;
+    try{ delete window[name]; }catch(e){ window[name]=undefined; }
+    if(sc.parentNode) sc.parentNode.removeChild(sc);
+    cb(d);
+  }
+  window[name]=function(d){ finish(d); };
+  sc.onerror=function(){ finish(null); };
+  sc.src=NOTICE_API_URL+'?action=regstatus&callback='+name+'&_='+Date.now();
+  document.head.appendChild(sc);
+  setTimeout(function(){ finish(null); },6000);
+}
+function gateRegModal(noHistory){
+  if(_regGateBusy) return;
+  _regGateBusy=true;
+  fetchRegStatus(function(d){
+    _regGateBusy=false;
+    if(d) _regStatus=d;
+    var st=d||_regStatus;                 /* সংযোগ ব্যর্থ হলে আগের জানা অবস্থা; সার্ভার জমার সময় আবার আটকাবে */
+    if(st && st.ok===false){
+      try{ setHash('',false); }catch(e){}  /* #register / register.html লিংকে এসে থাকলে হোমে ফেরা */
+      _showRegClosed(st.msg);
+      return;
+    }
+    showModal('regModal',noHistory,true);
+  });
+}
+
 /* রেজিস্ট্রেশন বন্ধ থাকলে সুন্দর বার্তা দেখাই */
 function _showRegClosed(msg){
   var box = document.getElementById('_regClosedBox');
@@ -1351,14 +1378,7 @@ function _showRegClosed(msg){
   box.style.display = 'flex';
 }
 
-function openRegModal(){
-  /* সার্ভার থেকে স্ট্যাটাস এলে দেখাই, না এলে সরাসরি খুলি (graceful) */
-  if(_regStatus && !_regStatus.ok){
-    _showRegClosed(_regStatus.msg);
-    return;
-  }
-  document.getElementById('regModal').classList.add('active');
-}
+function openRegModal(){ showModal('regModal'); }
 
 /* সফল হলে ফর্ম সরিয়ে বড় বার্তা; নিচে ছোট লিংক চাপলে আবার ফর্ম */
 function showRegSuccess(){
