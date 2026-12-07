@@ -1382,11 +1382,11 @@ function fetchRegStatus(cb){
 }
 function closeRegClosedBox(){ var b=document.getElementById('_regClosedBox'); if(b&&b.parentNode) b.parentNode.removeChild(b); }
 function gateRegModal(noHistory){
-  var st=_regStatus;
+  var st=_regStatus, shownClosed=false;
   /* আগে থেকে জানা অবস্থায় সাথে সাথে সিদ্ধান্ত — সার্ভারের উত্তরের জন্য বসে থাকি না */
   if(st && st.ok===false){
     try{ setHash('',false); }catch(e){}
-    _showRegClosed(st.msg);
+    _showRegClosed(st.msg); shownClosed=true;
   } else {
     showModal('regModal',noHistory,true);   /* চালু বা এখনো অজানা: সাথে সাথে খুলি (সার্ভার জমার সময় আবার আটকাবে) */
   }
@@ -1398,6 +1398,12 @@ function gateRegModal(noHistory){
     if(!d) return;
     saveRegStatus(d);
     if(d.ok===false){
+      if(shownClosed){
+        /* বার্তা এই ক্লিকেই দেখানো হয়েছে — আবার পপআপ নয়; শুধু ঘরে থাকলে লেখা হালনাগাদ */
+        var mm=document.getElementById('_regClosedMsg');
+        if(mm && document.getElementById('_regClosedBox')) mm.textContent=d.msg||mm.textContent;
+        return;
+      }
       var m=document.getElementById('regModal');
       if(m && m.classList.contains('open')) hideModal('regModal');
       _showRegClosed(d.msg);
